@@ -13,7 +13,7 @@ if (str_contains($httpHost, 'ppepp.test') || str_ends_with(explode(':', $httpHos
     $baseUrl = '';
 } elseif (str_contains($reqUri, '/ppepp/public') || str_contains($scriptName, '/ppepp/public')) {
     $baseUrl = '/ppepp/public';
-} elseif (preg_match('#^/ppepp/(public|auth|dashboard|penetapan|pelaksanaan|evaluasi|pengendalian|peningkatan|laporan|users|prodi|setting)#i', $reqUri)) {
+} elseif (preg_match('#^/ppepp/(public|auth|dashboard|penetapan|pelaksanaan|evaluasi|pengendalian|peningkatan|laporan|users|prodi|setting|admin|ppepp|pending)#i', $reqUri)) {
     $baseUrl = '/ppepp/public';
 } elseif (str_contains($scriptName, '/ppepp')) {
     $baseUrl = '/ppepp/public';
@@ -24,6 +24,11 @@ if (str_contains($httpHost, 'ppepp.test') || str_ends_with(explode(':', $httpHos
 define('BASE_URL', $baseUrl);
 define('BASE_PATH', dirname(__DIR__));
 
+// Asset URL: jika BASE_URL kosong tapi DocumentRoot bukan folder /public (misal Laragon Nginx root), arahkan ke /public
+$docRoot = rtrim(str_replace('\\', '/', $_SERVER['DOCUMENT_ROOT'] ?? ''), '/');
+$isPublicDocRoot = $docRoot !== '' && str_ends_with(strtolower($docRoot), '/public');
+define('ASSET_URL', ($baseUrl === '' && !$isPublicDocRoot) ? '/public' : $baseUrl);
+
 // Informasi Aplikasi
 define('APP_NAME', 'PPEPP Fakultas');
 define('APP_VERSION', '1.0.0');
@@ -31,7 +36,7 @@ define('APP_INSTITUTION', 'Fakultas Ilmu Komputer');
 
 // Upload
 define('UPLOAD_DIR', BASE_PATH . '/public/uploads/');
-define('UPLOAD_URL', BASE_URL . '/uploads/');
+define('UPLOAD_URL', ASSET_URL . '/uploads/');
 define('MAX_FILE_SIZE', 10 * 1024 * 1024); // 10 MB
 define('ALLOWED_TYPES', ['pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx']);
 
@@ -64,6 +69,13 @@ define('SESSION_NAME', 'ppepp_session');
 define('GOOGLE_CLIENT_ID',     getenv('GOOGLE_CLIENT_ID')     ?: 'YOUR_GOOGLE_CLIENT_ID_HERE');
 define('GOOGLE_CLIENT_SECRET', getenv('GOOGLE_CLIENT_SECRET') ?: 'YOUR_GOOGLE_CLIENT_SECRET_HERE');
 define('GOOGLE_REDIRECT_URI',  getenv('GOOGLE_REDIRECT_URI')  ?: 'http://ppepp.test:8080/ppepp/public/auth/google/callback');
+
+// Integrasi Sistem Notulensi (otomatis lokal vs online)
+$hostOnly = strtolower(explode(':', $httpHost)[0]);
+$isLocalHost = ($hostOnly === '' || $hostOnly === 'localhost' || $hostOnly === '127.0.0.1' || str_ends_with($hostOnly, '.test'));
+define('IS_LOCAL_ENV', $isLocalHost);
+define('NOTULENSI_BASE_URL', getenv('NOTULENSI_BASE_URL') ?: ($isLocalHost ? 'http://notulensi.test:8080' : 'https://notulensi.siega.id'));
+define('NOTULENSI_API_URL', NOTULENSI_BASE_URL . '/api/save_notulensi');
 
 // Timezone
 date_default_timezone_set('Asia/Jakarta');

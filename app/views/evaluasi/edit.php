@@ -350,9 +350,10 @@ $rapatLampiranLink = $evaluasi['rapat_lampiran_link'] ?? '';
 $rapatKriteriaStr  = $evaluasi['rapat_kriteria'] ?? '';
 $selectedKriteria  = array_map('trim', explode(',', $rapatKriteriaStr));
 
+$notulBase         = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
 $notulRapatId      = !empty($evaluasi['notulensi_rapat_id']) ? (int)$evaluasi['notulensi_rapat_id'] : 0;
-$notulViewUrl      = "http://notulensi.test:8080/rapat/detail/" . $notulRapatId;
-$notulPdfUrl       = "http://notulensi.test:8080/pdf/view/" . $notulRapatId;
+$notulViewUrl      = $notulBase . "/rapat/detail/" . $notulRapatId;
+$notulPdfUrl       = $notulBase . "/pdf/view/" . $notulRapatId;
 
 $kriteriaStandardList = [
     "1. Visi, Misi, Tujuan, dan Sasaran",

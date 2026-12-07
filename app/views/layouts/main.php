@@ -42,7 +42,7 @@ if (!empty($currentUser['id'])) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= BASE_URL ?>/css/style.css?v=3.0">
+  <link rel="stylesheet" href="<?= ASSET_URL ?>/css/style.css?v=3.0">
   <script>
     window.PPEPP_BASE_URL = '<?= BASE_URL ?>';
     window.BASE_URL = '<?= BASE_URL ?>';
@@ -290,7 +290,8 @@ if (!empty($currentUser['id'])) {
       <?php endif; ?>
 
       <?php if (in_array($currentUser['role'] ?? '', ['kaprodi', 'dekan']) || !empty($_SESSION['impersonator'])):
-        $isAdminActive = ($appRelPath === '/admin' || str_starts_with($appRelPath, '/admin') || (str_starts_with($appRelPath, '/users') && !str_starts_with($appRelPath, '/users/api-key')) || str_starts_with($appRelPath, '/prodi'));
+        $isDbActive    = str_starts_with($appRelPath, '/admin/database');
+        $isAdminActive = (!$isDbActive && ($appRelPath === '/admin' || str_starts_with($appRelPath, '/admin') || (str_starts_with($appRelPath, '/users') && !str_starts_with($appRelPath, '/users/api-key')) || str_starts_with($appRelPath, '/prodi')));
       ?>
         <div class="nav-section-label" style="margin-top:14px;">Administrasi</div>
         <ul>
@@ -303,6 +304,18 @@ if (!empty($currentUser['id'])) {
                 </svg>
               </span>
               <span>Kelola Pengguna &amp; Prodi</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="<?= BASE_URL ?>/admin/database" class="nav-link <?= $isDbActive ? 'active' : '' ?>">
+              <span class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+              </span>
+              <span>Pengaturan Database</span>
             </a>
           </li>
         </ul>
@@ -456,6 +469,6 @@ if (!empty($currentUser['id'])) {
     </div>
   </div>
 
-  <script src="<?= BASE_URL ?>/js/app.js?v=3.0"></script>
+  <script src="<?= ASSET_URL ?>/js/app.js?v=3.0"></script>
 </body>
 </html>

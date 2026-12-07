@@ -61,7 +61,12 @@ $router->get('/auth/google',          'AuthController', 'googleLogin');
 $router->get('/auth/google/callback', 'AuthController', 'googleCallback');
 
 // Admin Panel (kaprodi/dekan only)
-$router->get('/admin',              'AdminController', 'index');
+$router->get('/admin',                          'AdminController',    'index');
+$router->get('/admin/database',                 'DatabaseController', 'index');
+$router->get('/admin/database/backup',          'DatabaseController', 'backup');
+$router->post('/admin/database/clear-projects', 'DatabaseController', 'clearProjects');
+$router->post('/admin/database/clear-tables',   'DatabaseController', 'clearTables');
+$router->post('/admin/database/delete-project/:id', 'DatabaseController', 'deleteProject');
 
 // User Management (kaprodi/dekan only)
 $router->get('/users',              'UserController', 'index');

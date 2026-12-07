@@ -237,7 +237,7 @@
   <table class="header-box" cellpadding="4">
     <tr>
       <td width="12%" align="center" rowspan="2">
-        <img src="<?= BASE_URL ?>/img/logo_univ.jpg" alt="Logo" style="width:65px; height:auto;" onerror="this.src='<?= BASE_URL ?>/img/logo_univ.png'">
+        <img src="<?= ASSET_URL ?>/img/logo_univ.jpg" alt="Logo" style="width:65px; height:auto;" onerror="this.src='<?= ASSET_URL ?>/img/logo_univ.png'">
       </td>
       <td width="73%" align="center">
         <h2 style="margin:0; font-size:13pt; font-weight:bold;">UNIVERSITAS KATOLIK SOEGIJAPRANATA</h2>

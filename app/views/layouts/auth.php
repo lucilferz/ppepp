@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= BASE_URL ?>/css/style.css?v=3.0">
+  <link rel="stylesheet" href="<?= ASSET_URL ?>/css/style.css?v=3.0">
 </head>
 <body style="background:var(--bg);display:flex;align-items:center;justify-content:center;min-height:100vh;">
 
@@ -16,6 +16,6 @@
   <?= $content ?>
 </div>
 
-<script src="<?= BASE_URL ?>/js/app.js?v=3.0"></script>
+<script src="<?= ASSET_URL ?>/js/app.js?v=3.0"></script>
 </body>
 </html>
