@@ -338,9 +338,10 @@ $pctTercapai = $totalKriteria > 0 ? round(($cntTercapai / $totalKriteria) * 100)
 
 <div class="card" style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,0.03);margin-bottom:30px;">
   <?php
+    $notulBase       = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
     $notulRapatId    = !empty($evaluasi['notulensi_rapat_id']) ? (int)$evaluasi['notulensi_rapat_id'] : 0;
-    $notulViewUrl    = "http://notulensi.test:8080/rapat/detail/" . $notulRapatId;
-    $notulPdfUrl     = "http://notulensi.test:8080/pdf/view/" . $notulRapatId;
+    $notulViewUrl    = $notulBase . "/rapat/detail/" . $notulRapatId;
+    $notulPdfUrl     = $notulBase . "/pdf/view/" . $notulRapatId;
 
     $rapatTopik      = $evaluasi['rapat_topik'] ?? '';
     $rapatTanggal    = $evaluasi['rapat_tanggal'] ?? '';

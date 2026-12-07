@@ -6,7 +6,7 @@
 
 class NotulensiApiService
 {
-    const DEFAULT_API_URL = 'http://notulensi.test:8080/api/save_notulensi';
+    const DEFAULT_API_URL = 'https://notulensi.siega.id/api/save_notulensi';
     const ALT_API_URL     = 'http://localhost:8080/notulensi/public/index.php?url=api/save_notulensi';
     const NOTULENSI_DIR   = 'C:/laragon/www/notulensi';
 
@@ -15,18 +15,27 @@ class NotulensiApiService
      */
     public static function sync(array $payload): array
     {
+        $isLocal = defined('IS_LOCAL_ENV') ? IS_LOCAL_ENV : false;
+        $primaryUrl = defined('NOTULENSI_API_URL') ? NOTULENSI_API_URL : self::DEFAULT_API_URL;
+
         // 1. Upayakan via REST API HTTP cURL
-        $apiUrls = [self::DEFAULT_API_URL, self::ALT_API_URL];
+        $apiUrls = $isLocal ? [$primaryUrl, self::ALT_API_URL] : [$primaryUrl];
+        $lastResp = ['success' => false, 'message' => 'Gagal menghubungi API Notulensi'];
         foreach ($apiUrls as $url) {
             $resp = self::callHttpApi($url, $payload);
             if ($resp['success']) {
                 return $resp;
             }
+            $lastResp = $resp;
         }
 
-        // 2. Jika koneksi HTTP gagal (misal port webserver beda / offline),
-        // gunakan Direct Database Bridge ke notulensi_db secara transparan.
-        return self::directDatabaseBridge($payload);
+        // 2. Jika di lokal & koneksi HTTP gagal, gunakan Direct Database Bridge ke notulensi_db.
+        // Di lingkungan online/hosting, kembalikan pesan error HTTP API secara langsung.
+        if ($isLocal && is_dir(self::NOTULENSI_DIR)) {
+            return self::directDatabaseBridge($payload);
+        }
+
+        return $lastResp;
     }
 
     /**
@@ -50,8 +59,9 @@ class NotulensiApiService
                 'Accept: application/json',
                 'Content-Length: ' . strlen($jsonPayload)
             ],
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT        => 8,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_SSL_VERIFYPEER => false,
             CURLOPT_SSL_VERIFYHOST => false,
         ]);
@@ -255,11 +265,12 @@ class NotulensiApiService
                         $destFile     = $notulUploads . $destFileName;
                         @copy($srcFile, $destFile);
 
+                        $notulBase = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
                         $syncedImages[] = [
                             'id'        => $img['id'] ?? uniqid(),
                             'file_path' => 'uploads/dokumentasi/' . $destFileName,
                             'file_name' => $img['file_name'] ?? basename($srcFile),
-                            'url'       => 'http://notulensi.test:8080/uploads/dokumentasi/' . $destFileName,
+                            'url'       => $notulBase . '/uploads/dokumentasi/' . $destFileName,
                             'time'      => $img['time'] ?? date('d M Y H:i'),
                         ];
                     }
@@ -274,7 +285,7 @@ class NotulensiApiService
             $mysqli->commit();
             $mysqli->close();
 
-            $baseUrl = 'http://notulensi.test:8080';
+            $baseUrl = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
             $viewUrl = $baseUrl . '/rapat/detail/' . $rapatId;
             $pdfUrl  = $baseUrl . '/pdf/view/' . $rapatId;
 

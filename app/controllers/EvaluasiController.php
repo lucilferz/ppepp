@@ -513,13 +513,14 @@ class EvaluasiController extends Controller
             $stmtSync->execute([$syncedRapatId, $evaluasiId]);
         }
 
+        $notulBase = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
         $this->json([
             'success'   => true,
             'message'   => 'Notulensi rapat evaluasi berhasil disimpan & tersinkron ke sistem Notulensi.',
             'sync'      => $syncResult,
             'rapat_id'  => $syncedRapatId,
-            'view_url'  => $syncResult['view_url'] ?? ("http://notulensi.test:8080/rapat/detail/" . $syncedRapatId),
-            'pdf_url'   => $syncResult['pdf_url'] ?? ("http://notulensi.test:8080/pdf/view/" . $syncedRapatId),
+            'view_url'  => $syncResult['view_url'] ?? ($notulBase . "/rapat/detail/" . $syncedRapatId),
+            'pdf_url'   => $syncResult['pdf_url'] ?? ($notulBase . "/pdf/view/" . $syncedRapatId),
             'saved_at'  => date('H:i:s')
         ]);
     }
