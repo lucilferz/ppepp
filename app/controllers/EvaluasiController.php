@@ -433,96 +433,123 @@ class EvaluasiController extends Controller
         $notulisNama = $notulisUser['nama_lengkap'] ?? '';
 
         // Simpan ke database evaluasi PPEPP
-        $db = $this->model->getDb();
-        $stmt = $db->prepare(
-            "UPDATE evaluasi SET 
-                rapat_topik = ?,
-                rapat_tahun_ajaran = ?,
-                rapat_semester = ?,
-                rapat_jenis = ?,
-                rapat_kategori = ?,
-                rapat_tempat = ?,
-                rapat_tanggal = ?,
-                rapat_jam_mulai = ?,
-                rapat_jam_selesai = ?,
-                rapat_ketua_id = ?,
-                rapat_notulis_id = ?,
-                rapat_kriteria = ?,
-                rapat_lampiran_link = ?,
-                notulensi = ?,
-                absensi = ?,
-                updated_at = NOW()
-             WHERE id = ?"
-        );
-        $stmt->execute([
-            $topik,
-            $tahunAjaran,
-            $semester,
-            $jenis,
-            $kategori,
-            $tempat,
-            $tanggal,
-            $jamMulai,
-            $jamSelesai,
-            $ketuaId ?: null,
-            $notulisId ?: null,
-            $kriteriaStr,
-            $lampiranLink,
-            $notulensi,
-            $absensi,
-            $evaluasiId
-        ]);
-
-        // Siapkan payload sinkronisasi ke sistem Notulensi
-        $currentRapatId = (int)($evaluasi['notulensi_rapat_id'] ?? 0);
-
-        $syncPayload = [
-            'rapat_id'         => $currentRapatId,
-            'evaluasi_id'      => $evaluasiId,
-            'topik'            => $topik,
-            'tahun_ajaran'     => $tahunAjaran,
-            'semester'         => $semester,
-            'jenis'            => $jenis,
-            'kategori'         => $kategori,
-            'tempat'           => $tempat,
-            'tanggal'          => $tanggal,
-            'jam_mulai'        => $jamMulai,
-            'jam_selesai'      => $jamSelesai,
-            'ketua_id'         => $ketuaId,
-            'ketua_nama'       => $ketuaNama,
-            'notulis_id'       => $notulisId,
-            'notulis_nama'     => $notulisNama,
-            'kriteria'         => $kriteriaStr,
-            'siklus_ppepp'     => 'Evaluasi',
-            'lampiran_link'    => $lampiranLink,
-            'notulensi'        => $notulensi,
-            'absensi'          => $absensi,
-            // Sertakan foto dokumentasi agar tersinkron ke Notulensi
-            'gambar_kegiatan'  => $evaluasi['gambar_kegiatan'] ?? null,
-        ];
-
-        // Eksekusi sinkronisasi API
-        $syncResult = NotulensiApiService::sync($syncPayload);
-
-        $syncedRapatId = $evaluasi['notulensi_rapat_id'] ?? null;
-        if (!empty($syncResult['success']) && !empty($syncResult['rapat_id'])) {
-            $syncedRapatId = (int)$syncResult['rapat_id'];
-            $stmtSync = $db->prepare(
-                "UPDATE evaluasi SET notulensi_rapat_id = ?, notulensi_sync_status = 'synced', notulensi_sync_time = NOW() WHERE id = ?"
+        try {
+            $db = $this->model->getDb();
+            $stmt = $db->prepare(
+                "UPDATE evaluasi SET 
+                    rapat_topik = ?,
+                    rapat_tahun_ajaran = ?,
+                    rapat_semester = ?,
+                    rapat_jenis = ?,
+                    rapat_kategori = ?,
+                    rapat_tempat = ?,
+                    rapat_tanggal = ?,
+                    rapat_jam_mulai = ?,
+                    rapat_jam_selesai = ?,
+                    rapat_ketua_id = ?,
+                    rapat_notulis_id = ?,
+                    rapat_kriteria = ?,
+                    rapat_lampiran_link = ?,
+                    notulensi = ?,
+                    absensi = ?,
+                    updated_at = NOW()
+                 WHERE id = ?"
             );
-            $stmtSync->execute([$syncedRapatId, $evaluasiId]);
-        }
+            $stmt->execute([
+                $topik,
+                $tahunAjaran,
+                $semester,
+                $jenis,
+                $kategori,
+                $tempat,
+                $tanggal,
+                $jamMulai,
+                $jamSelesai,
+                $ketuaId ?: null,
+                $notulisId ?: null,
+                $kriteriaStr,
+                $lampiranLink,
+                $notulensi,
+                $absensi,
+                $evaluasiId
+            ]);
 
-        $notulBase = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
-        $this->json([
-            'success'   => true,
-            'message'   => 'Notulensi rapat evaluasi berhasil disimpan & tersinkron ke sistem Notulensi.',
-            'sync'      => $syncResult,
-            'rapat_id'  => $syncedRapatId,
-            'view_url'  => $syncResult['view_url'] ?? ($notulBase . "/rapat/detail/" . $syncedRapatId),
-            'pdf_url'   => $syncResult['pdf_url'] ?? ($notulBase . "/pdf/view/" . $syncedRapatId),
-            'saved_at'  => date('H:i:s')
-        ]);
+            $doSync = $this->post('sync_to_notulensi', '0') === '1';
+
+            if (!$doSync) {
+                $existingRapatId = !empty($evaluasi['notulensi_rapat_id']) ? (int)$evaluasi['notulensi_rapat_id'] : null;
+                $this->json([
+                    'success'  => true,
+                    'synced'   => false,
+                    'sync_ok'  => true,
+                    'message'  => 'Draft rapat evaluasi berhasil disimpan di PPEPP.',
+                    'rapat_id' => $existingRapatId,
+                    'saved_at' => date('H:i:s')
+                ]);
+            }
+
+            // Siapkan payload sinkronisasi ke sistem Notulensi
+            $currentRapatId = (int)($evaluasi['notulensi_rapat_id'] ?? 0);
+
+            $syncPayload = [
+                'rapat_id'         => $currentRapatId,
+                'evaluasi_id'      => $evaluasiId,
+                'topik'            => $topik,
+                'tahun_ajaran'     => $tahunAjaran,
+                'semester'         => $semester,
+                'jenis'            => $jenis,
+                'kategori'         => $kategori,
+                'tempat'           => $tempat,
+                'tanggal'          => $tanggal,
+                'jam_mulai'        => $jamMulai,
+                'jam_selesai'      => $jamSelesai,
+                'ketua_id'         => $ketuaId,
+                'ketua_nama'       => $ketuaNama,
+                'notulis_id'       => $notulisId,
+                'notulis_nama'     => $notulisNama,
+                'kriteria'         => $kriteriaStr,
+                'siklus_ppepp'     => 'Evaluasi',
+                'lampiran_link'    => $lampiranLink,
+                'notulensi'        => $notulensi,
+                'absensi'          => $absensi,
+                // Sertakan foto dokumentasi agar tersinkron ke Notulensi
+                'gambar_kegiatan'  => $evaluasi['gambar_kegiatan'] ?? null,
+            ];
+
+            // Eksekusi sinkronisasi API
+            $syncResult = NotulensiApiService::sync($syncPayload);
+
+            $syncedRapatId = $evaluasi['notulensi_rapat_id'] ?? null;
+            if (!empty($syncResult['success']) && !empty($syncResult['rapat_id'])) {
+                $syncedRapatId = (int)$syncResult['rapat_id'];
+                $stmtSync = $db->prepare(
+                    "UPDATE evaluasi SET notulensi_rapat_id = ?, notulensi_sync_status = 'synced', notulensi_sync_time = NOW() WHERE id = ?"
+                );
+                $stmtSync->execute([$syncedRapatId, $evaluasiId]);
+            }
+
+            $notulBase = defined('NOTULENSI_BASE_URL') ? NOTULENSI_BASE_URL : 'https://notulensi.siega.id';
+            $syncOk    = !empty($syncResult['success']);
+            $msg       = $syncOk
+                ? 'Notulensi rapat evaluasi berhasil disimpan & tersinkron ke sistem Notulensi.'
+                : ('Data tersimpan di PPEPP, tetapi sinkronisasi ke Notulensi gagal: ' . ($syncResult['message'] ?? 'Unknown error'));
+
+            $this->json([
+                'success'   => true,
+                'sync_ok'   => $syncOk,
+                'message'   => $msg,
+                'sync'      => $syncResult,
+                'rapat_id'  => $syncedRapatId,
+                'view_url'  => $syncResult['view_url'] ?? ($notulBase . "/rapat/detail/" . $syncedRapatId),
+                'pdf_url'   => $syncResult['pdf_url'] ?? ($notulBase . "/pdf/view/" . $syncedRapatId),
+                'saved_at'  => date('H:i:s')
+            ]);
+        } catch (\Throwable $e) {
+            $this->json([
+                'success' => false,
+                'message' => 'Error server PPEPP: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     // ============================================================

@@ -1030,6 +1030,7 @@ function saveAndExit(e) {
   var exitUrl = BASE_APP + '/evaluasi';
   // Override callback untuk navigasi setelah save
   var body = buildRapatPayload();
+  body.append('sync_to_notulensi', '0');
   fetch(BASE_APP + '/evaluasi/save-rapat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1087,18 +1088,35 @@ function saveRapatData(showSync) {
   }
 
   var body = buildRapatPayload();
+  body.append('sync_to_notulensi', showSync ? '1' : '0');
 
   fetch(BASE_APP + '/evaluasi/save-rapat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString()
   })
-  .then(function(r) { return r.json(); })
+  .then(function(r) {
+    return r.text().then(function(txt) {
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        throw new Error('HTTP ' + r.status + ' — Respon bukan JSON: ' + txt.replace(/<[^>]+>/g, ' ').trim().slice(0, 140));
+      }
+    });
+  })
   .then(function(data) {
     if (notulSave) {
       if (data.success) {
-        notulSave.textContent = '✓ Tersimpan & Tersinkron';
-        notulSave.style.color = '#059669';
+        if (data.synced === false) {
+          notulSave.textContent = '✓ Draft tersimpan';
+          notulSave.style.color = '#059669';
+        } else if (data.sync_ok === false) {
+          notulSave.textContent = '⚠ Tersimpan di PPEPP, Sync Notulensi Gagal: ' + ((data.sync && data.sync.message) || 'Error');
+          notulSave.style.color = '#d97706';
+        } else {
+          notulSave.textContent = '✓ Tersimpan & Tersinkron';
+          notulSave.style.color = '#059669';
+        }
 
         // Update sync link container jika sync berhasil
         if (data.rapat_id && showSync) {
@@ -1116,15 +1134,15 @@ function saveRapatData(showSync) {
         notulSave.textContent = '⚠ Gagal: ' + (data.message || 'Error');
         notulSave.style.color = '#dc2626';
       }
-      setTimeout(function(){ if (notulSave) notulSave.textContent = ''; }, 4000);
+      setTimeout(function(){ if (notulSave) notulSave.textContent = ''; }, 6000);
     }
   })
   .catch(function(err) {
     console.error('Save Rapat / Sync Error:', err);
     if (notulSave) {
-      notulSave.textContent = '⚠ Gagal / Koneksi Error';
+      notulSave.textContent = '⚠ ' + (err && err.message ? err.message : 'Gagal / Koneksi Error');
       notulSave.style.color = '#dc2626';
-      setTimeout(function(){ if (notulSave) notulSave.textContent = ''; }, 4000);
+      setTimeout(function(){ if (notulSave) notulSave.textContent = ''; }, 8000);
     }
   });
 }
