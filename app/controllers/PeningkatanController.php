@@ -853,95 +853,16 @@ class PeningkatanController extends Controller
      */
     private function callGeminiAPI(string $prompt, string $userApiKey = '', string $geminiModel = DEFAULT_GEMINI_MODEL): array
     {
-        $apiKey = trim(!empty($userApiKey) ? $userApiKey : (defined('GEMINI_API_KEY') ? GEMINI_API_KEY : ''));
-
-        if (empty($apiKey) || $apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
-            return [
-                'success'    => false,
-                'error_type' => 'missing_key',
-                'error'      => '🔑 API Key Gemini belum terpasang. Silakan masukkan API Key Gemini Anda di menu Pengaturan (Setting) atau Profile Akun.',
-            ];
-        }
-
-        $modelsToTry = array_unique([
-            $geminiModel,
-            'gemini-2.0-flash',
-            'gemini-2.0-flash-lite',
-            'gemini-1.5-flash',
-            'gemini-1.5-pro',
+        $res = GeminiHelper::call($prompt, $userApiKey, $geminiModel, [
+            'timeout'          => 30,
+            'generationConfig' => [
+                'temperature'     => 0.3,
+                'maxOutputTokens' => 2048,
+            ],
         ]);
-
-        $lastError     = '';
-        $lastErrorType = 'api_error';
-
-        foreach ($modelsToTry as $modelName) {
-            $apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' . $modelName . ':generateContent?key=' . $apiKey;
-
-            $payload = [
-                'contents' => [
-                    [
-                        'parts' => [
-                            ['text' => $prompt]
-                        ]
-                    ]
-                ],
-                'generationConfig' => [
-                    'temperature'     => 0.3,
-                    'maxOutputTokens' => 2048,
-                ]
-            ];
-
-            $ch = curl_init($apiUrl);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-            curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error    = curl_error($ch);
-            curl_close($ch);
-
-            if ($error) return ['success' => false, 'error_type' => 'network_error', 'error' => 'Koneksi Error: ' . $error];
-
-            $data = json_decode($response, true);
-
-            if ($httpCode === 200 && isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-                $rawText = $data['candidates'][0]['content']['parts'][0]['text'];
-                return [
-                    'success' => true,
-                    'text'    => trim($rawText),
-                ];
-            }
-
-            $errMsg   = $data['error']['message'] ?? ('HTTP Status ' . $httpCode);
-            $errLower = strtolower($errMsg);
-
-            if ($httpCode === 429 || strpos($errLower, 'quota') !== false || strpos($errLower, 'resource_exhausted') !== false || strpos($errLower, 'rate limit') !== false || strpos($errLower, 'limit reached') !== false) {
-                return [
-                    'success'    => false,
-                    'error_type' => 'quota_exceeded',
-                    'error'      => '⚠️ Kuota API Key Gemini Anda telah habis atau melebihi batas penggunaan (Quota Exceeded / Rate Limit). Silakan tunggu beberapa menit, ganti model AI di Pengaturan, atau gunakan API Key Gemini baru.',
-                ];
-            }
-
-            if ($httpCode === 400 || $httpCode === 403 || strpos($errLower, 'invalid') !== false || strpos($errLower, 'api_key_invalid') !== false) {
-                return [
-                    'success'    => false,
-                    'error_type' => 'invalid_key',
-                    'error'      => '🔑 API Key Gemini Anda tidak valid atau ditolak oleh Google. Silakan periksa kembali API Key Anda di menu Pengaturan (Setting).',
-                ];
-            }
-
-            $lastError = $errMsg;
-            if (strpos($errLower, 'not found') !== false || strpos($errLower, 'not supported') !== false) {
-                continue;
-            }
-            break;
+        if (!empty($res['success'])) {
+            $res['text'] = trim($res['text']);
         }
-
-        return ['success' => false, 'error_type' => $lastErrorType, 'error' => 'Gagal menghubungi Gemini AI: ' . ($lastError ?: 'Respons tidak valid.')];
+        return $res;
     }
 }

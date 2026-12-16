@@ -166,6 +166,91 @@ $allKriteriaList = !empty($allKriteria) ? array_values($allKriteria) : (isset($s
   </div>
 </div>
 
+<!-- BANNER & PANEL IMPORT RENCANA STRATEGIS (RENSTRA) PER TAHUN PROJECT -->
+<?php
+$taBadgeText = !empty($projectTaInfo['dash']) ? $projectTaInfo['dash'] : (!empty($projectTaInfo['raw']) ? $projectTaInfo['raw'] : 'Belum Terdeteksi');
+?>
+<div style="background:#fff;border:1.5px solid #ddd6fe;border-radius:14px;padding:20px 24px;margin-bottom:24px;box-shadow:0 4px 16px rgba(109,40,217,0.06);">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <div style="width:46px;height:46px;background:linear-gradient(135deg,#6d28d9,#4f46e5);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(109,40,217,0.25);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <h3 style="font-size:16px;font-weight:800;color:#1e293b;margin:0;">Import Rencana Strategis (Renstra) Otomatis</h3>
+          <span style="font-size:11.5px;font-weight:800;background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:99px;border:1px solid #c4b5fd;">
+            📅 Filter Tahun Project: <?= htmlspecialchars($taBadgeText) ?>
+          </span>
+        </div>
+        <div style="font-size:12.5px;color:#64748b;">
+          Upload dokumen final Renstra (PDF/DOCX). Sistem otomatis mengambil <strong>hanya Rencana Operasional untuk tahun <?= htmlspecialchars($taBadgeText) ?></strong> dan mem-plotting ke Kriteria Penetapan yang sesuai.
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <input type="text" id="renstraTargetYearInput" class="form-control"
+             value="<?= htmlspecialchars(!empty($projectTaInfo['dash']) ? $projectTaInfo['dash'] : '') ?>"
+             placeholder="2026-2027"
+             title="Tahun Pencapaian yang diekstrak (otomatis dari Project PPEPP)"
+             style="width:120px;font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:8px;border:1.5px solid #c4b5fd;color:#4c1d95;text-align:center;">
+      <button type="button" onclick="document.getElementById('renstraFileInput').click()" class="btn btn-primary"
+              style="background:linear-gradient(135deg,#6d28d9,#4f46e5);border:none;font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Renstra (PDF/DOCX)
+      </button>
+      <input type="file" id="renstraFileInput" accept=".pdf,.docx,.txt" style="display:none;" onchange="handleRenstraUpload(this)">
+    </div>
+  </div>
+
+  <!-- Loading State Renstra -->
+  <div id="renstraLoading" style="display:none;margin-top:14px;padding:18px;background:#f5f3ff;border:1.5px dashed #8b5cf6;border-radius:10px;text-align:center;color:#5b21b6;font-size:13px;font-weight:600;">
+    <div style="width:24px;height:24px;border:2.5px solid #ddd6fe;border-top-color:#6d28d9;border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 8px;"></div>
+    Membaca dokumen Renstra &amp; memfilter Rencana Operasional khusus tahun <span id="renstraLoadingYear"><?= htmlspecialchars($taBadgeText) ?></span>...
+  </div>
+
+  <!-- Preview Results Container Renstra -->
+  <div id="renstraResultsContainer" style="display:none;margin-top:16px;border-top:1.5px solid #ede9fe;padding-top:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:#1e293b;" id="renstraResultsTitle">
+          🎯 Hasil Ekstraksi Rencana Operasional (<span id="renstraRowCount">0</span> item untuk tahun <span id="renstraTargetLabel"></span>)
+        </div>
+        <div style="font-size:12px;color:#64748b;" id="renstraResultsSubtitle"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="btnApplyRenstra" onclick="applyRenstraRows(<?= $penId ?>)" class="btn btn-success btn-sm"
+                style="font-weight:700;display:flex;align-items:center;gap:6px;background:#6d28d9;color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polyline points="20 6 9 17 4 12"/></svg>
+          Terapkan ke Penetapan (<span id="btnApplyRenstraCount">0</span>)
+        </button>
+        <button type="button" onclick="document.getElementById('renstraResultsContainer').style.display='none'" class="btn btn-outline btn-sm" style="color:#64748b;padding:7px 12px;border-radius:8px;cursor:pointer;">
+          Tutup
+        </button>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;max-height:500px;">
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead>
+          <tr style="background:#f5f3ff;border-bottom:1.5px solid #cbd5e1;color:#334155;font-weight:800;text-align:left;">
+            <th style="padding:10px 10px;width:36px;text-align:center;">
+              <input type="checkbox" id="renstraSelectAll" checked onchange="toggleAllRenstraRows(this.checked)" style="cursor:pointer;width:16px;height:16px;">
+            </th>
+            <th style="padding:10px 10px;width:95px;">Poin / Tahun</th>
+            <th style="padding:10px 8px;width:70px;text-align:center;">Turunan</th>
+            <th style="padding:10px 10px;min-width:170px;">Kriteria &amp; Kode</th>
+            <th style="padding:10px 10px;min-width:220px;">Pernyataan Standar (Target)</th>
+            <th style="padding:10px 10px;min-width:190px;">Indikator</th>
+            <th style="padding:10px 10px;min-width:190px;">Strategi / Kegiatan</th>
+          </tr>
+        </thead>
+        <tbody id="renstraTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- FORM UTAMA DETAIL STANDAR -->
 <div id="standardsContainer">
   <?php if (empty($details)): ?>
@@ -1156,6 +1241,190 @@ function deleteSkItemPenetapan(berkasId) {
     if (data.success) {
       var row = document.getElementById('sk_row_' + berkasId);
       if (row) row.remove();
+    }
+  });
+}
+
+// ==================================================
+// IMPORT RENCANA STRATEGIS (RENSTRA) PER TAHUN PROJECT
+// ==================================================
+var RENSTRA_EXTRACTED_ITEMS = [];
+var RENSTRA_KRITERIA_OPTIONS = <?= json_encode(array_map(fn($k) => ['id' => (int)$k['id'], 'kode' => $k['kode'], 'nama' => $k['nama']], $allKriteriaList), JSON_UNESCAPED_UNICODE) ?>;
+
+function handleRenstraUpload(input) {
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  var targetYear = (document.getElementById('renstraTargetYearInput')?.value || '').trim();
+
+  var loadingEl = document.getElementById('renstraLoading');
+  var loadingYr = document.getElementById('renstraLoadingYear');
+  var resultsEl = document.getElementById('renstraResultsContainer');
+  if (loadingYr) loadingYr.textContent = targetYear || 'Project';
+  if (loadingEl) loadingEl.style.display = 'block';
+  if (resultsEl) resultsEl.style.display = 'none';
+
+  var fd = new FormData();
+  fd.append('penetapan_id', <?= $penId ?>);
+  fd.append('target_year', targetYear);
+  fd.append('file', file);
+
+  fetch(BASE + '/penetapan/upload-renstra', {
+    method: 'POST',
+    body: fd
+  })
+  .then(function (r) {
+    return r.text().then(function (txt) {
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        throw new Error('HTTP ' + r.status + ' — ' + txt.replace(/<[^>]+>/g, ' ').trim().slice(0, 150));
+      }
+    });
+  })
+  .then(function (data) {
+    if (loadingEl) loadingEl.style.display = 'none';
+    if (!data.success) {
+      if (typeof window.showAiWarningModal === 'function' && data.error_type) {
+        window.showAiWarningModal(data.message || 'Gagal memproses Renstra.', data.error_type);
+      } else {
+        alert('Gagal memproses Renstra: ' + (data.message || 'Error'));
+      }
+      return;
+    }
+
+    RENSTRA_EXTRACTED_ITEMS = Array.isArray(data.items) ? data.items : [];
+    document.getElementById('renstraRowCount').textContent = RENSTRA_EXTRACTED_ITEMS.length;
+    document.getElementById('renstraTargetLabel').textContent = data.tahun_target || targetYear;
+    document.getElementById('renstraResultsSubtitle').textContent =
+      'Dokumen: ' + (data.dokumen_judul || data.file_name) +
+      ' • Model: ' + (data.model_used || '-') +
+      (data.filtered_out > 0 ? ' • ' + data.filtered_out + ' item tahun lain otomatis disaring' : '');
+
+    renderRenstraPreviewTable();
+    if (resultsEl) resultsEl.style.display = 'block';
+  })
+  .catch(function (err) {
+    if (loadingEl) loadingEl.style.display = 'none';
+    alert('Error saat membaca Renstra: ' + (err && err.message ? err.message : 'Koneksi gagal'));
+  })
+  .finally(function () {
+    input.value = '';
+  });
+}
+
+function renderRenstraPreviewTable() {
+  var tbody = document.getElementById('renstraTableBody');
+  if (!tbody) return;
+
+  if (!RENSTRA_EXTRACTED_ITEMS.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="padding:24px;text-align:center;color:#64748b;">Tidak ditemukan item Rencana Operasional yang cocok dengan tahun ajaran tersebut.</td></tr>';
+    updateRenstraSelectedCount();
+    return;
+  }
+
+  var html = '';
+  RENSTRA_EXTRACTED_ITEMS.forEach(function (item, idx) {
+    var tahunBadge = item.is_multi_year
+      ? '<span style="display:inline-block;margin-top:3px;font-size:10px;font-weight:700;background:#dbeafe;color:#1d4ed8;padding:2px 6px;border-radius:6px;">' + escHtml(item.tahun_pencapaian) + ' (Multi)</span>'
+      : '<span style="display:inline-block;margin-top:3px;font-size:10px;font-weight:700;background:#dcfce7;color:#166534;padding:2px 6px;border-radius:6px;">' + escHtml(item.tahun_pencapaian) + '</span>';
+
+    var kOpts = '';
+    RENSTRA_KRITERIA_OPTIONS.forEach(function (k) {
+      var sel = (Number(item.kriteria_id) === Number(k.id)) ? ' selected' : '';
+      kOpts += '<option value="' + k.id + '"' + sel + '>' + escHtml(k.kode + ' — ' + k.nama) + '</option>';
+    });
+
+    html += '<tr style="border-bottom:1px solid #e2e8f0;vertical-align:top;">' +
+      '<td style="padding:10px;text-align:center;">' +
+        '<input type="checkbox" class="renstra-row-chk" data-idx="' + idx + '" checked onchange="updateRenstraSelectedCount()" style="cursor:pointer;width:16px;height:16px;">' +
+      '</td>' +
+      '<td style="padding:10px;">' +
+        '<div style="font-weight:800;color:#1e293b;">' + escHtml(item.no_poin || (idx + 1)) + '</div>' +
+        tahunBadge +
+      '</td>' +
+      '<td style="padding:10px;text-align:center;">' +
+        '<input type="checkbox" class="renstra-turunan-chk" data-idx="' + idx + '" ' + (item.is_turunan ? 'checked' : '') + ' onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].is_turunan = this.checked ? 1 : 0;" style="cursor:pointer;width:15px;height:15px;">' +
+      '</td>' +
+      '<td style="padding:10px;">' +
+        '<select class="form-control" style="font-size:11.5px;padding:5px 7px;margin-bottom:5px;" onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].kriteria_id = Number(this.value);">' + kOpts + '</select>' +
+        '<input type="text" class="form-control" style="font-size:11px;padding:4px 7px;font-weight:700;" value="' + escHtml(item.kode || '') + '" onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].kode = this.value;">' +
+      '</td>' +
+      '<td style="padding:10px;">' +
+        '<textarea class="form-control" rows="3" style="font-size:11.5px;padding:6px 8px;" onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].pernyataan_standar = this.value;">' + escHtml(item.pernyataan_standar || '') + '</textarea>' +
+      '</td>' +
+      '<td style="padding:10px;">' +
+        '<textarea class="form-control" rows="3" style="font-size:11.5px;padding:6px 8px;" onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].indikator = this.value;">' + escHtml(item.indikator || '') + '</textarea>' +
+      '</td>' +
+      '<td style="padding:10px;">' +
+        '<textarea class="form-control" rows="3" style="font-size:11.5px;padding:6px 8px;" onchange="RENSTRA_EXTRACTED_ITEMS[' + idx + '].aturan = this.value;">' + escHtml(item.aturan || '') + '</textarea>' +
+      '</td>' +
+    '</tr>';
+  });
+
+  tbody.innerHTML = html;
+  updateRenstraSelectedCount();
+}
+
+function toggleAllRenstraRows(checked) {
+  document.querySelectorAll('.renstra-row-chk').forEach(function (chk) {
+    chk.checked = checked;
+  });
+  updateRenstraSelectedCount();
+}
+
+function updateRenstraSelectedCount() {
+  var cnt = document.querySelectorAll('.renstra-row-chk:checked').length;
+  var el = document.getElementById('btnApplyRenstraCount');
+  if (el) el.textContent = cnt;
+}
+
+function applyRenstraRows(penetapanId) {
+  var selected = [];
+  document.querySelectorAll('.renstra-row-chk:checked').forEach(function (chk) {
+    var idx = Number(chk.getAttribute('data-idx'));
+    if (RENSTRA_EXTRACTED_ITEMS[idx]) {
+      selected.push(RENSTRA_EXTRACTED_ITEMS[idx]);
+    }
+  });
+
+  if (!selected.length) {
+    alert('Pilih minimal satu item Renstra untuk diterapkan ke Penetapan.');
+    return;
+  }
+
+  var btn = document.getElementById('btnApplyRenstra');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan ke Penetapan...';
+  }
+
+  var body = new URLSearchParams();
+  body.append('penetapan_id', penetapanId);
+  body.append('items', JSON.stringify(selected));
+
+  fetch(BASE + '/penetapan/apply-excel', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.success) {
+      alert('✓ ' + data.message);
+      window.location.reload();
+    } else {
+      alert('Gagal menerapkan: ' + (data.message || 'Error'));
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = 'Terapkan ke Penetapan (<span id="btnApplyRenstraCount">' + selected.length + '</span>)';
+      }
+    }
+  })
+  .catch(function (err) {
+    alert('Koneksi Error: ' + (err && err.message ? err.message : 'Gagal'));
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = 'Terapkan ke Penetapan (<span id="btnApplyRenstraCount">' + selected.length + '</span>)';
     }
   });
 }

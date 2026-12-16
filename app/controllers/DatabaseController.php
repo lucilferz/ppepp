@@ -376,9 +376,8 @@ class DatabaseController extends Controller
 
     private function tableExists(PDO $db, string $table): bool
     {
-        $stmt = $db->prepare('SHOW TABLES LIKE ?');
-        $stmt->execute([$table]);
-        return (bool)$stmt->fetchColumn();
+        $tables = $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+        return in_array($table, $tables, true);
     }
 
     private function fetchIds(PDO $db, string $sql, array $params): array

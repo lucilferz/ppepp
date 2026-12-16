@@ -14,7 +14,7 @@ $breadcrumbs = [
     <p class="page-desc">Upload dokumen referensi (notulensi, evaluasi, laporan) dan analisis dengan AI untuk mengekstrak informasi sesuai kriteria penetapan</p>
   </div>
   <button class="btn btn-primary" data-modal-open="modalUpload">
-    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16" height="16">
       <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
       <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
     </svg>
@@ -25,8 +25,8 @@ $breadcrumbs = [
 <!-- AI Info Banner -->
 <div class="ai-panel mb-4">
   <div class="ai-panel-header">
-    <div class="ai-icon">
-      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <div class="ai-icon" style="width:42px;height:42px;border-radius:10px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="22" height="22">
         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
       </svg>
     </div>
@@ -71,7 +71,7 @@ $breadcrumbs = [
 <div class="card mb-4">
   <div class="card-header">
     <h3 class="card-title">
-      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18" height="18">
         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
       </svg>
       Pilih Kriteria untuk Analisis AI
@@ -107,7 +107,7 @@ $breadcrumbs = [
 <div class="card">
   <div class="card-header">
     <h3 class="card-title">
-      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18" height="18">
         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
         <polyline points="14 2 14 8 20 8"/>
       </svg>
@@ -119,7 +119,7 @@ $breadcrumbs = [
   <?php if (empty($referensi)): ?>
   <div class="empty-state">
     <div class="empty-icon">
-      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" width="36" height="36">
         <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
         <polyline points="14 2 14 8 20 8"/>
         <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
@@ -144,13 +144,13 @@ $breadcrumbs = [
         <div class="file-meta">
           <?= Referensi::formatSize($ref['ukuran']) ?>
           · <?= date('d M Y H:i', strtotime($ref['created_at'])) ?>
-          <?php if ($ref['kriteria_kode']): ?>
+          <?php if (!empty($ref['kriteria_kode'])): ?>
           · <span class="badge badge-info" style="font-size:11px;"><?= htmlspecialchars($ref['kriteria_kode']) ?></span>
           <?php endif; ?>
-          <?php if ($ref['deskripsi']): ?>
+          <?php if (!empty($ref['deskripsi'])): ?>
           · <span style="color:var(--text-muted)"><?= htmlspecialchars($ref['deskripsi']) ?></span>
           <?php endif; ?>
-          <?php if ($ref['konten_teks']): ?>
+          <?php if (!empty($ref['konten_teks'])): ?>
           · <span style="color:var(--success);font-size:11px;">✓ Teks berhasil diekstrak</span>
           <?php else: ?>
           · <span style="color:var(--danger);font-size:11px;">⚠ Teks tidak bisa diekstrak</span>
@@ -158,10 +158,10 @@ $breadcrumbs = [
         </div>
       </div>
       <div class="file-actions">
-        <?php if ($ref['ai_hasil']): ?>
+        <?php if (!empty($ref['ai_hasil'])): ?>
         <span class="badge badge-success">✓ AI Selesai</span>
         <?php endif; ?>
-        <?php if ($ref['konten_teks'] && !empty($kriteria)): ?>
+        <?php if (!empty($ref['konten_teks']) && !empty($kriteria)): ?>
         <button class="btn btn-accent btn-sm"
                 data-analyze-btn="<?= $ref['id'] ?>">
           <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="14" height="14">
@@ -231,7 +231,7 @@ $breadcrumbs = [
         <div class="dropzone mb-4">
           <input type="file" name="file" accept=".pdf,.doc,.docx,.txt,.xls,.xlsx">
           <div class="dropzone-icon">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="28" height="28">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
               <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
@@ -265,7 +265,7 @@ $breadcrumbs = [
         </div>
 
         <div class="alert alert-info" style="margin:0;">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18" height="18">
             <circle cx="12" cy="12" r="10"/>
             <line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
           </svg>
