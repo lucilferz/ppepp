@@ -164,6 +164,7 @@ class PenetapanController extends Controller
             $target     = trim($item['pernyataan_standar'] ?? '');
             $indikator  = trim($item['indikator'] ?? '');
             $aturan     = trim($item['aturan'] ?? '');
+            $sumberDaya = trim($item['sumber_daya'] ?? '');
 
             if (empty($kode)) {
                 $kode = 'STD-' . str_pad($applied + 1, 2, '0', STR_PAD_LEFT);
@@ -178,7 +179,7 @@ class PenetapanController extends Controller
                 'target_capaian' => $target,
                 'indikator'      => $indikator,
                 'strategi'       => $aturan,
-                'sumber_daya'    => '',
+                'sumber_daya'    => $sumberDaya,
                 'ai_analisis'    => '',
             ]);
             $kriteriaIds[] = $kriteriaId;
@@ -400,13 +401,294 @@ class PenetapanController extends Controller
         }
         unset($k);
 
-        // Ambil seluruh kriteria prodi user untuk auto-mapping Excel
+        // Ambil seluruh kriteria prodi user untuk auto-mapping Excel & Renstra
         $allKriteria = $this->kriteriaModel->findByUser($user['id']);
+        $projectTaInfo = $this->resolveProjectAcademicYear($penetapan);
 
         $flash = $this->getFlash();
         $this->render('penetapan/create_step2', compact(
-            'user', 'selectedKriteria', 'allKriteria', 'penetapan', 'flash'
+            'user', 'selectedKriteria', 'allKriteria', 'penetapan', 'projectTaInfo', 'flash'
         ));
+    }
+
+    // ============================================================
+    // PENETAPAN - AJAX: Upload & Ekstrak Rencana Strategis (Renstra) per Tahun Project
+    // ============================================================
+    public function uploadRenstra(): void
+    {
+        $this->requireAuth();
+        $user = $this->currentUser();
+        header('Content-Type: application/json');
+
+        $penetapanId = (int) $this->post('penetapan_id', 0);
+        $penetapan   = $this->penetapanModel->find($penetapanId);
+        if (!$penetapan || !$this->canAccessDoc($penetapan, 'penetapan')) {
+            $this->json(['success' => false, 'message' => 'Dokumen penetapan tidak ditemukan atau akses ditolak.'], 403);
+            return;
+        }
+
+        if (empty($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+            $this->json(['success' => false, 'message' => 'File Rencana Strategis gagal diunggah.']);
+            return;
+        }
+
+        $tmpPath  = $_FILES['file']['tmp_name'];
+        $origName = $_FILES['file']['name'] ?? 'renstra.pdf';
+        $ext      = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        $fileSize = (int)($_FILES['file']['size'] ?? 0);
+
+        if (!in_array($ext, ['pdf', 'docx', 'txt'], true)) {
+            $this->json(['success' => false, 'message' => 'Format file harus PDF, DOCX, atau TXT.']);
+            return;
+        }
+
+        if ($fileSize > 15 * 1024 * 1024) {
+            $this->json(['success' => false, 'message' => 'Ukuran file maksimal 15 MB.']);
+            return;
+        }
+
+        $taInfo = $this->resolveProjectAcademicYear($penetapan);
+        $customYear = trim((string)$this->post('target_year', ''));
+        if ($customYear !== '' && preg_match('/(20\d{2})\s*[-\/]\s*(20\d{2})/', $customYear, $ym)) {
+            $taInfo = [
+                'raw'   => $customYear,
+                'dash'  => $ym[1] . '-' . $ym[2],
+                'start' => (int)$ym[1],
+                'end'   => (int)$ym[2],
+            ];
+        }
+
+        if (empty($taInfo['start']) || empty($taInfo['end'])) {
+            $this->json(['success' => false, 'message' => 'Tahun Ajaran project tidak terdeteksi. Pastikan project memiliki Tahun Ajaran (misal 2026/2027).']);
+            return;
+        }
+
+        $allKriteria = $this->kriteriaModel->findByUser($user['id']);
+        if (empty($allKriteria)) {
+            $this->json(['success' => false, 'message' => 'Daftar Kriteria Mutu belum tersedia.']);
+            return;
+        }
+
+        $kriteriaMapLines = [];
+        $kriteriaByCode   = [];
+        foreach ($allKriteria as $k) {
+            $kCode = strtoupper(trim($k['kode']));
+            $kriteriaByCode[$kCode] = (int)$k['id'];
+            $kriteriaMapLines[] = "- {$kCode}: {$k['nama']}" . (!empty($k['deskripsi']) ? " ({$k['deskripsi']})" : '');
+        }
+        $defaultKriteriaId = (int)$allKriteria[0]['id'];
+
+        $targetDash  = $taInfo['dash'];
+        $targetSlash = $taInfo['start'] . '/' . $taInfo['end'];
+        $kriteriaGuide = implode("\n", $kriteriaMapLines);
+
+        $prompt = <<<PROMPT
+Anda adalah asisten ahli Sistem Penjaminan Mutu Internal (SPMI) Perguruan Tinggi.
+Tugas Anda: membaca dokumen Rencana Strategis (Renstra) / Rencana Operasional yang dilampirkan, lalu mengekstrak HANYA item Rencana Operasional untuk Tahun Pencapaian **{$targetDash}** (atau {$targetSlash}).
+
+ATURAN KETAT (WAJIB DIPATUHI):
+1. Cari tabel "Rencana Operasional" (biasanya berisi kolom No, Kegiatan, Target, Tahun Pencapaian).
+2. HANYA ekstrak baris/sub-baris yang Tahun Pencapaian-nya:
+   - Tepat "{$targetDash}" atau "{$targetSlash}", ATAU
+   - Rentang multi-tahun yang MENCAKUP {$taInfo['start']}-{$taInfo['end']} (misal "2026-2029").
+3. DILARANG KERAS memasukkan baris untuk tahun lain (seperti 2025-2026, 2027-2028, 2028-2029 jika tidak mencakup {$targetDash}).
+4. Jika satu "Kegiatan" memiliki beberapa sub-baris target untuk tahun berbeda, ambil HANYA sub-baris target untuk {$targetDash} dan pasangkan dengan Kegiatan induknya.
+5. Jangan mengarang atau mengubah angka/persentase target dari dokumen asli.
+6. Petakan setiap item ke salah satu kode kriteria berikut yang paling sesuai:
+{$kriteriaGuide}
+
+Kembalikan HANYA JSON valid dengan format persis seperti ini:
+{
+  "dokumen_judul": "Judul dokumen Renstra",
+  "tahun_target": "{$targetDash}",
+  "items": [
+    {
+      "no_poin": "1.a",
+      "bidang": "Nama bidang prioritas",
+      "tahun_pencapaian": "2026-2027",
+      "kriteria_kode": "C6",
+      "kode_standar": "C6-RENSTRA-1A",
+      "is_turunan": 1,
+      "pernyataan_standar": "Pernyataan standar penetapan SPMI yang formal, jelas, dan memuat target {$targetDash} secara akurat",
+      "indikator": "Indikator ketercapaian terukur sesuai target pada dokumen",
+      "strategi": "Langkah/kegiatan strategis dari kolom Kegiatan Renstra",
+      "sumber_daya": "Sumber daya pendukung (misal SDM Dosen/Tendik, Sistem Informasi Fakultas, Anggaran Fakultas/Prodi)"
+    }
+  ]
+}
+
+Catatan field `is_turunan`: isi `1` jika target memuat angka/kuantitas/persentase terukur (contoh: >=95%, >=14 forum, >=9 publikasi, PMB 140), atau `0` jika kualitatif.
+PROMPT;
+
+        $geminiOptions = [
+            'timeout'          => 90,
+            'generationConfig' => [
+                'temperature'      => 0.1,
+                'maxOutputTokens'  => 8192,
+                'responseMimeType' => 'application/json',
+            ],
+        ];
+
+        if ($ext === 'pdf') {
+            $pdfBytes = @file_get_contents($tmpPath);
+            if ($pdfBytes === false || $pdfBytes === '') {
+                $this->json(['success' => false, 'message' => 'Gagal membaca isi file PDF.']);
+                return;
+            }
+            $geminiOptions['inlineData'] = [
+                'mime_type' => 'application/pdf',
+                'data'      => base64_encode($pdfBytes),
+            ];
+        } else {
+            $extractedText = Referensi::extractText($tmpPath, $ext);
+            if (empty(trim($extractedText)) || str_starts_with($extractedText, '[Gagal') || str_starts_with($extractedText, '[Tipe')) {
+                $this->json(['success' => false, 'message' => 'Gagal mengekstrak teks dari dokumen: ' . $extractedText]);
+                return;
+            }
+            $prompt .= "\n\n===== ISI DOKUMEN =====\n" . $extractedText;
+        }
+
+        $apiKey = $user['gemini_api_key'] ?? '';
+        $model  = $user['gemini_model'] ?? DEFAULT_GEMINI_MODEL;
+
+        $aiRes = GeminiHelper::call($prompt, $apiKey, $model, $geminiOptions);
+        if (empty($aiRes['success'])) {
+            $this->json([
+                'success'    => false,
+                'error_type' => $aiRes['error_type'] ?? 'api_error',
+                'message'    => $aiRes['error'] ?? 'Gagal menganalisis dokumen Renstra dengan AI.',
+            ]);
+            return;
+        }
+
+        $rawJson = trim((string)$aiRes['text']);
+        // Bersihkan markdown code fence jika masih ada
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/is', $rawJson, $jm)) {
+            $rawJson = $jm[1];
+        }
+
+        $parsed = json_decode($rawJson, true);
+        if (!is_array($parsed) || !isset($parsed['items']) || !is_array($parsed['items'])) {
+            $this->json([
+                'success' => false,
+                'message' => 'Format respons AI tidak valid saat mengekstrak tabel Rencana Operasional.',
+            ]);
+            return;
+        }
+
+        $verifiedItems = [];
+        $filteredOut   = 0;
+
+        foreach ($parsed['items'] as $idx => $item) {
+            if (!is_array($item)) continue;
+            $itemTahun = trim((string)($item['tahun_pencapaian'] ?? ''));
+
+            // Verifikasi ketat di sisi server agar tahun lain TIDAK lolos
+            $matchInfo = $this->matchesTargetAcademicYear($itemTahun, $taInfo['start'], $taInfo['end']);
+            if (!$matchInfo['matched']) {
+                $filteredOut++;
+                continue;
+            }
+
+            $kCode = strtoupper(trim((string)($item['kriteria_kode'] ?? '')));
+            $kId   = $kriteriaByCode[$kCode] ?? $defaultKriteriaId;
+
+            $noPoin = trim((string)($item['no_poin'] ?? (string)($idx + 1)));
+            $kodeStd = strtoupper(trim((string)($item['kode_standar'] ?? '')));
+            if ($kodeStd === '') {
+                $kodeStd = ($kCode ?: 'STD') . '-RENSTRA-' . strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', $noPoin));
+            }
+
+            $verifiedItems[] = [
+                'no_poin'            => $noPoin,
+                'bidang'             => trim((string)($item['bidang'] ?? '')),
+                'tahun_pencapaian'   => $itemTahun,
+                'is_multi_year'      => $matchInfo['is_multi_year'],
+                'kriteria_id'        => $kId,
+                'kriteria_kode'      => $kCode ?: 'C1',
+                'kode'               => $kodeStd,
+                'is_turunan'         => !empty($item['is_turunan']) ? 1 : 0,
+                'pernyataan_standar' => trim((string)($item['pernyataan_standar'] ?? '')),
+                'indikator'          => trim((string)($item['indikator'] ?? '')),
+                'aturan'             => trim((string)($item['strategi'] ?? '')),
+                'sumber_daya'        => trim((string)($item['sumber_daya'] ?? '')),
+            ];
+        }
+
+        $this->json([
+            'success'       => true,
+            'file_name'     => $origName,
+            'dokumen_judul' => trim((string)($parsed['dokumen_judul'] ?? $origName)),
+            'tahun_target'  => $targetDash,
+            'model_used'    => $aiRes['model_used'] ?? $model,
+            'total'         => count($verifiedItems),
+            'filtered_out'  => $filteredOut,
+            'items'         => $verifiedItems,
+        ]);
+    }
+
+    /**
+     * Ambil Tahun Ajaran project dari penetapan (misal 2026/2027 -> start=2026, end=2027)
+     */
+    private function resolveProjectAcademicYear(array $penetapan): array
+    {
+        $db = $this->penetapanModel->getDb();
+        $taNama = '';
+
+        $taId = (int)($penetapan['tahun_ajaran_id'] ?? 0);
+        if ($taId <= 0 && !empty($penetapan['ppepp_project_id'])) {
+            $stmtP = $db->prepare('SELECT tahun_ajaran_id FROM ppepp_project WHERE id = ?');
+            $stmtP->execute([(int)$penetapan['ppepp_project_id']]);
+            $taId = (int)($stmtP->fetchColumn() ?: 0);
+        }
+
+        if ($taId > 0) {
+            $stmtTa = $db->prepare('SELECT nama FROM tahun_ajaran WHERE id = ?');
+            $stmtTa->execute([$taId]);
+            $taNama = trim((string)($stmtTa->fetchColumn() ?: ''));
+        }
+
+        if (preg_match('/(20\d{2})\s*[-\/]\s*(20\d{2})/', $taNama, $m)) {
+            return [
+                'raw'   => $taNama,
+                'dash'  => $m[1] . '-' . $m[2],
+                'start' => (int)$m[1],
+                'end'   => (int)$m[2],
+            ];
+        }
+
+        return ['raw' => $taNama, 'dash' => '', 'start' => 0, 'end' => 0];
+    }
+
+    /**
+     * Cek apakah Tahun Pencapaian dari dokumen cocok dengan tahun ajaran project (termasuk rentang multi-tahun seperti 2026-2029)
+     */
+    public static function matchesTargetAcademicYear(string $docYear, int $targetStart, int $targetEnd): array
+    {
+        $clean = trim($docYear);
+        if ($clean === '' || $targetStart <= 0 || $targetEnd <= 0) {
+            return ['matched' => false, 'is_multi_year' => false];
+        }
+
+        if (preg_match('/(20\d{2})\s*[-\/–—]\s*(20\d{2})/u', $clean, $m)) {
+            $s = (int)$m[1];
+            $e = (int)$m[2];
+            if ($s === $targetStart && $e === $targetEnd) {
+                return ['matched' => true, 'is_multi_year' => false];
+            }
+            // Rentang multi-tahun (contoh: 2026-2029 mencakup 2026-2027)
+            if ($s <= $targetStart && $e >= $targetEnd) {
+                return ['matched' => true, 'is_multi_year' => true];
+            }
+            return ['matched' => false, 'is_multi_year' => false];
+        }
+
+        if (preg_match('/^(20\d{2})$/', $clean, $m)) {
+            $y = (int)$m[1];
+            return ['matched' => ($y === $targetStart || $y === $targetEnd), 'is_multi_year' => false];
+        }
+
+        return ['matched' => false, 'is_multi_year' => false];
     }
 
     // ============================================================
@@ -1317,105 +1599,11 @@ class PenetapanController extends Controller
     // ============================================================
     private function callGeminiAPI(string $prompt, string $apiKey = '', string $model = ''): array
     {
-        $apiKey = trim($apiKey);
-        if (empty($apiKey) || $apiKey === 'YOUR_GEMINI_API_KEY_HERE') {
-            return [
-                'success'    => false,
-                'error_type' => 'missing_key',
-                'error'      => '🔑 API Key Gemini belum terpasang. Silakan masukkan API Key Gemini Anda di menu Pengaturan (Setting) atau Profile Akun.',
-            ];
+        $res = GeminiHelper::call($prompt, $apiKey, $model ?: DEFAULT_GEMINI_MODEL, ['timeout' => 60]);
+        if (!empty($res['success'])) {
+            $res['text'] = $this->cleanAiResponse($res['text']);
         }
-
-        $payload = [
-            'contents' => [[
-                'parts' => [['text' => $prompt]]
-            ]]
-        ];
-
-        $selectedModel = !empty($model) ? trim($model) : DEFAULT_GEMINI_MODEL;
-        $primaryUrl    = 'https://generativelanguage.googleapis.com/v1beta/models/' . $selectedModel . ':generateContent';
-
-        // Daftar URL kandidat endpoint Gemini AI (primaryUrl dahulu, kemudian fallback)
-        $urls = [
-            $primaryUrl,
-            GEMINI_API_URL,
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent',
-            'https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent',
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent',
-        ];
-        $urls = array_values(array_unique($urls));
-
-        $lastError = '';
-
-        foreach ($urls as $baseUrl) {
-            $ch = curl_init($baseUrl . '?key=' . $apiKey);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => json_encode($payload),
-                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-                CURLOPT_TIMEOUT        => 60,
-                CURLOPT_SSL_VERIFYPEER => false,
-            ]);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $error    = curl_error($ch);
-            curl_close($ch);
-
-            if ($error) {
-                return ['success' => false, 'error_type' => 'network_error', 'error' => 'cURL Error: ' . $error];
-            }
-
-            $data = json_decode($response, true);
-
-            if ($httpCode === 200 && isset($data['candidates'][0]['content']['parts'][0]['text'])) {
-                $rawText   = $data['candidates'][0]['content']['parts'][0]['text'];
-                $cleanText = $this->cleanAiResponse($rawText);
-                return [
-                    'success' => true,
-                    'text'    => $cleanText,
-                ];
-            }
-
-            $errMsg   = $data['error']['message'] ?? ('Gagal mendapatkan respons dari AI (HTTP ' . $httpCode . ').');
-            $errLower = strtolower($errMsg);
-
-            if ($httpCode === 429 || strpos($errLower, 'quota') !== false || strpos($errLower, 'resource_exhausted') !== false || strpos($errLower, 'rate limit') !== false || strpos($errLower, 'limit reached') !== false) {
-                return [
-                    'success'    => false,
-                    'error_type' => 'quota_exceeded',
-                    'error'      => '⚠️ Kuota API Key Gemini Anda telah habis atau melebihi batas penggunaan (Quota Exceeded / Rate Limit). Silakan tunggu beberapa menit, ganti model AI di Pengaturan, atau gunakan API Key Gemini baru.',
-                ];
-            }
-
-            if ($httpCode === 400 || $httpCode === 403 || strpos($errLower, 'invalid') !== false || strpos($errLower, 'api_key_invalid') !== false) {
-                return [
-                    'success'    => false,
-                    'error_type' => 'invalid_key',
-                    'error'      => '🔑 API Key Gemini Anda tidak valid atau ditolak oleh Google. Silakan periksa kembali API Key Anda di menu Pengaturan (Setting).',
-                ];
-            }
-
-            $lastError = $errMsg;
-
-            // Jika error dikarenakan model tidak ditemukan / tidak didukung untuk versi API ini, coba endpoint berikutnya
-            if (strpos($errLower, 'not found') !== false || strpos($errLower, 'not supported') !== false) {
-                continue;
-            }
-
-            break;
-        }
-
-        return ['success' => false, 'error_type' => 'api_error', 'error' => $lastError ?: 'Gagal mendapatkan respons dari AI.'];
+        return $res;
     }
 
     /**

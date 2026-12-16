@@ -17,6 +17,7 @@ require_once dirname(__DIR__) . '/core/View.php';
 // Load helpers
 require_once dirname(__DIR__) . '/app/helpers/markdown.php';
 require_once dirname(__DIR__) . '/app/helpers/ExcelHelper.php';
+require_once dirname(__DIR__) . '/app/helpers/GeminiHelper.php';
 require_once dirname(__DIR__) . '/app/services/NotulensiApiService.php';
 
 // Load models
@@ -120,6 +121,7 @@ $router->get('/penetapan',                     'PenetapanController', 'index');
 $router->get('/penetapan/create',              'PenetapanController', 'create');
 $router->get('/penetapan/download-template-excel', 'PenetapanController', 'downloadTemplateExcel');
 $router->post('/penetapan/upload-excel',       'PenetapanController', 'uploadExcel');
+$router->post('/penetapan/upload-renstra',     'PenetapanController', 'uploadRenstra');
 $router->post('/penetapan/apply-excel',        'PenetapanController', 'applyExcelToPenetapan');
 $router->post('/penetapan/step2',              'PenetapanController', 'step2');
 $router->post('/penetapan/store',              'PenetapanController', 'store');

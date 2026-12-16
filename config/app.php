@@ -42,9 +42,11 @@ define('ALLOWED_TYPES', ['pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx']);
 
 // AI (Gemini API)
 define('GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY_HERE');
-define('DEFAULT_GEMINI_MODEL', 'gemini-2.0-flash');
+define('DEFAULT_GEMINI_MODEL', 'gemini-4-hydrogen');
 define('GEMINI_API_URL', 'https://generativelanguage.googleapis.com/v1beta/models/' . DEFAULT_GEMINI_MODEL . ':generateContent');
 define('AVAILABLE_GEMINI_MODELS', [
+    'gemini-4-hydrogen' => 'Gemini 4 Hydrogen (Default — Generasi Terbaru)',
+    'gemini-3.8-flash' => 'Gemini 3.8 Flash (Cepat & Penalaran Terbaru)',
     'gemini-3.6-flash' => 'Gemini 3.6 Flash (Performa & Penalaran Generasi Terbaru)',
     'gemini-3.5-flash' => 'Gemini 3.5 Flash',
     'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite',
@@ -52,7 +54,7 @@ define('AVAILABLE_GEMINI_MODELS', [
     'gemini-3-flash' => 'Gemini 3.0 Flash',
     'gemini-2.5-flash' => 'Gemini 2.5 Flash',
     'gemini-2.5-flash-lite' => 'Gemini 2.5 Flash-Lite',
-    'gemini-2.0-flash' => 'Gemini 2.0 Flash (Default — Cepat, Responsif & Stabil)',
+    'gemini-2.0-flash' => 'Gemini 2.0 Flash (Cepat, Responsif & Stabil)',
     'gemini-2.0-flash-lite' => 'Gemini 2.0 Flash-Lite (Super Cepat & Kuota Lebih Tinggi)',
     'gemini-1.5-flash' => 'Gemini 1.5 Flash (Versi 1.5 Standar)',
     'gemini-1.5-flash-8b' => 'Gemini 1.5 Flash-8B (Model Hemat Kuota 8B)',

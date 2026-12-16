@@ -75,7 +75,7 @@ $hasKey = !empty($user['gemini_api_key']);
             <?php endforeach; ?>
           </select>
           <div class="form-text">
-            Rekomendasi standar: <strong>Gemini 2.0 Flash</strong> — cepat, stabil, dan memiliki rate limit optimal.
+            Rekomendasi default: <strong>Gemini 4 Hydrogen</strong> — jika kuota/token model habis, sistem otomatis berpindah ke model di bawahnya.
           </div>
         </div>
 
