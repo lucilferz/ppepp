@@ -31,11 +31,9 @@ class PenetapanController extends Controller
         $stats       = $this->penetapanModel->getStats($user['id']);
         $flash       = $this->getFlash();
 
-        // Add implementation progress for each penetapan
         $pelaksanaanModel = new Pelaksanaan();
         $db = $this->penetapanModel->getDb();
         foreach ($penetapans as &$p) {
-            // Get latest pelaksanaan for this penetapan and user
             $stmt = $db->prepare("SELECT id FROM pelaksanaan WHERE penetapan_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1");
             $stmt->execute([$p['id'], $user['id']]);
             $latestPelaksanaan = $stmt->fetch(PDO::FETCH_ASSOC);

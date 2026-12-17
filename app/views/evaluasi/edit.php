@@ -58,7 +58,6 @@ $pctEvaluasi = $totalKriteria > 0 ? round(($cntTerisi / $totalKriteria) * 100) :
             class="btn btn-primary"
             style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(99,102,241,0.4);cursor:pointer;padding:10px 18px;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      ✨ Generate Semua Evaluasi AI (1-Klik)
     </button>
     <a href="<?= BASE_URL ?>/evaluasi/<?= $evId ?>" class="btn btn-outline"
        style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.25);color:#fff;font-size:12.5px;">
