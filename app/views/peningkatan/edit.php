@@ -56,14 +56,14 @@ $totalStandar = count($details);
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
         </svg>
-        ✨ Generate Semua AI Peningkatan (1-Klik)
       </button>
     <?php endif; ?>
     <a href="<?= BASE_URL ?>/peningkatan/<?= $pkId ?>" class="btn btn-outline"
       style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.25);color:#fff;font-size:12.5px;">
       Lihat Hasil ↗
     </a>
-    <a href="<?= BASE_URL ?>/ppepp<?= !empty($peningkatan['ppepp_project_id']) ? '/' . $peningkatan['ppepp_project_id'] : '' ?>" class="btn btn-outline"
+    <a href="<?= BASE_URL ?>/ppepp<?= !empty($peningkatan['ppepp_project_id']) ? '/' . $peningkatan['ppepp_project_id'] : '' ?>"
+      class="btn btn-outline"
       style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.2);color:#fff;font-size:12.5px;">
       ← Kembali ke Project Library
     </a>
@@ -145,7 +145,8 @@ $totalStandar = count($details);
               <div>
                 <div style="display:flex;align-items:center;gap:8px;">
                   <h4 style="font-size:15px;font-weight:800;color:#065f46;margin:0;">
-                    <?= htmlspecialchars($d['kriteria_nama']) ?></h4>
+                    <?= htmlspecialchars($d['kriteria_nama']) ?>
+                  </h4>
                   <span
                     style="font-size:11px;font-weight:700;color:#059669;background:#d1fae5;padding:2px 8px;border-radius:6px;">
                     Indikator #<?= $idx + 1 ?>
@@ -168,7 +169,6 @@ $totalStandar = count($details);
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
                 </svg>
-                ✨ Generate Peningkatan AI
               </button>
             </div>
           </div>
@@ -184,7 +184,8 @@ $totalStandar = count($details);
                     style="font-size:11.5px;font-weight:800;text-transform:uppercase;color:#4f46e5;margin-bottom:2px;letter-spacing:0.5px;">
                     📌 Aturan / Dasar Hukum:</div>
                   <div style="font-size:14.5px;color:#1e293b;line-height:1.6;font-weight:500;">
-                    <?= htmlspecialchars($d['strategi']) ?></div>
+                    <?= htmlspecialchars($d['strategi']) ?>
+                  </div>
                 </div>
               <?php endif; ?>
 
@@ -193,7 +194,8 @@ $totalStandar = count($details);
                   style="font-size:11.5px;font-weight:800;text-transform:uppercase;color:#64748b;margin-bottom:2px;letter-spacing:0.5px;">
                   🎯 Pernyataan Standar Lama:</div>
                 <div style="font-size:14.5px;color:#1e293b;line-height:1.6;font-weight:500;">
-                  <?= htmlspecialchars($d['target_capaian'] ?: '—') ?></div>
+                  <?= htmlspecialchars($d['target_capaian'] ?: '—') ?>
+                </div>
               </div>
 
               <div style="background:#f0fdf4;border-left:4px solid #059669;padding:10px 14px;border-radius:0 8px 8px 0;">
@@ -201,7 +203,8 @@ $totalStandar = count($details);
                   style="font-size:11.5px;font-weight:800;text-transform:uppercase;color:#065f46;margin-bottom:2px;letter-spacing:0.5px;">
                   📊 Target / Indikator Lama:</div>
                 <div style="font-size:14.5px;color:#1e293b;line-height:1.6;font-weight:500;">
-                  <?= htmlspecialchars($d['indikator'] ?: '—') ?></div>
+                  <?= htmlspecialchars($d['indikator'] ?: '—') ?>
+                </div>
               </div>
             </div>
 
@@ -323,11 +326,13 @@ $totalStandar = count($details);
           <?php foreach ($standarBelum as $sb): ?>
             <tr style="border-bottom:1px solid #f1f5f9;">
               <td style="padding:10px 14px;font-weight:800;color:#9a3412;">
-                <?= htmlspecialchars($sb['kriteria_kode'] ?? 'KTR') ?></td>
+                <?= htmlspecialchars($sb['kriteria_kode'] ?? 'KTR') ?>
+              </td>
               <td style="padding:10px 14px;font-weight:700;color:#1e293b;"><?= htmlspecialchars($sb['kriteria_nama']) ?>
               </td>
               <td style="padding:10px 14px;color:#64748b;">
-                <?= htmlspecialchars(substr($sb['target_capaian'] ?? '', 0, 70)) ?>...</td>
+                <?= htmlspecialchars(substr($sb['target_capaian'] ?? '', 0, 70)) ?>...
+              </td>
               <td style="padding:10px 14px;">
                 <span style="font-size:11.5px;font-weight:700;color:#c2410c;">
                   ⚠️
@@ -480,36 +485,47 @@ $totalStandar = count($details);
 </div>
 
 <!-- Modal Ekspor ke Penetapan Baru -->
-<div id="exportModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(3px);padding:16px;">
-  <div style="background:#fff;border-radius:20px;max-width:540px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.25);">
-    
+<div id="exportModal"
+  style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;backdrop-filter:blur(3px);padding:16px;">
+  <div
+    style="background:#fff;border-radius:20px;max-width:540px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.25);">
+
     <!-- Modal Header Banner -->
-    <div style="background:linear-gradient(135deg, #064e3b 0%, #065f46 100%);color:#fff;padding:20px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0;">
+    <div
+      style="background:linear-gradient(135deg, #064e3b 0%, #065f46 100%);color:#fff;padding:20px 26px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-shrink:0;">
       <div style="display:flex;align-items:center;gap:12px;">
-        <div style="width:40px;height:40px;background:rgba(255,255,255,0.18);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+        <div
+          style="width:40px;height:40px;background:rgba(255,255,255,0.18);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
           🚀
         </div>
         <div>
           <h3 style="font-size:17px;font-weight:800;margin:0;color:#fff;">Mulai Siklus PPEPP Baru</h3>
-          <p style="font-size:11.5px;margin:2px 0 0;color:rgba(255,255,255,0.8);">Otomatis membuat Project &amp; Dokumen Penetapan Baru</p>
+          <p style="font-size:11.5px;margin:2px 0 0;color:rgba(255,255,255,0.8);">Otomatis membuat Project &amp; Dokumen
+            Penetapan Baru</p>
         </div>
       </div>
-      <button type="button" onclick="closeExportModal()" style="color:#fff;opacity:0.8;font-size:22px;line-height:1;background:none;border:none;cursor:pointer;padding:4px 8px;">&times;</button>
+      <button type="button" onclick="closeExportModal()"
+        style="color:#fff;opacity:0.8;font-size:22px;line-height:1;background:none;border:none;cursor:pointer;padding:4px 8px;">&times;</button>
     </div>
 
     <!-- Modal Form -->
-    <form action="<?= BASE_URL ?>/peningkatan/<?= $pkId ?>/export-to-penetapan" method="POST" style="display:flex;flex-direction:column;overflow:hidden;flex:1;margin:0;">
+    <form action="<?= BASE_URL ?>/peningkatan/<?= $pkId ?>/export-to-penetapan" method="POST"
+      style="display:flex;flex-direction:column;overflow:hidden;flex:1;margin:0;">
       <div style="padding:22px 26px;overflow-y:auto;flex:1;">
-        
-        <div style="background:#f0fdf4;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#065f46;margin-bottom:18px;line-height:1.5;">
-          💡 <strong>Hasil Siklus:</strong> <?= $cntTerpenuhi ?> standar hasil peningkatan akan menggunakan <strong>target baru</strong>, sedangkan <?= $cntBelum ?> standar pengendalian tetap disertakan. Sistem akan <strong>otomatis membuat Project PPEPP Baru</strong> untuk tahun ajaran yang Anda pilih.
+
+        <div
+          style="background:#f0fdf4;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#065f46;margin-bottom:18px;line-height:1.5;">
+          💡 <strong>Hasil Siklus:</strong> <?= $cntTerpenuhi ?> standar hasil peningkatan akan menggunakan
+          <strong>target baru</strong>, sedangkan <?= $cntBelum ?> standar pengendalian tetap disertakan. Sistem akan
+          <strong>otomatis membuat Project PPEPP Baru</strong> untuk tahun ajaran yang Anda pilih.
         </div>
 
         <div class="form-group" style="margin-bottom:16px;">
           <label style="font-size:13px;font-weight:800;color:#1e293b;margin-bottom:6px;display:block;">
             📅 Pilih Tahun Ajaran Tujuan <span style="color:#ef4444;">*</span>
           </label>
-          <select name="target_ta_id" id="exportTargetTaSelectEdit" class="form-control" required style="font-size:13.5px;padding:10px 14px;border-radius:10px;" onchange="handleExportTaChange(this)">
+          <select name="target_ta_id" id="exportTargetTaSelectEdit" class="form-control" required
+            style="font-size:13.5px;padding:10px 14px;border-radius:10px;" onchange="handleExportTaChange(this)">
             <option value="">— Pilih Tahun Ajaran Baru —</option>
             <?php foreach ($tahunAjarans as $ta): ?>
               <option value="<?= $ta['id'] ?>" <?= $ta['aktif'] ? 'selected' : '' ?>>
@@ -523,10 +539,13 @@ $totalStandar = count($details);
 
         <!-- Input TA Custom jika tidak ada di list -->
         <input type="hidden" name="new_ta" value="0" id="exportNewTaFlag">
-        <div id="exportCustomTaGroup" style="display:none;margin-bottom:16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;">
-          <label style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px;display:block;">Tuliskan Nama Tahun Ajaran Baru:</label>
-          <input type="text" name="new_ta_nama" id="exportNewTaNama" class="form-control" placeholder="Contoh: 2026/2027"
-                 style="font-size:13.5px;padding:8px 12px;border-radius:8px;" oninput="document.getElementById('exportNewTaFlag').value='1'">
+        <div id="exportCustomTaGroup"
+          style="display:none;margin-bottom:16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;">
+          <label style="font-size:12px;font-weight:700;color:#1e293b;margin-bottom:4px;display:block;">Tuliskan Nama
+            Tahun Ajaran Baru:</label>
+          <input type="text" name="new_ta_nama" id="exportNewTaNama" class="form-control"
+            placeholder="Contoh: 2026/2027" style="font-size:13.5px;padding:8px 12px;border-radius:8px;"
+            oninput="document.getElementById('exportNewTaFlag').value='1'">
         </div>
 
         <div class="form-group" style="margin-bottom:6px;">
@@ -540,12 +559,15 @@ $totalStandar = count($details);
       </div>
 
       <!-- Modal Footer -->
-      <div style="padding:14px 26px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;flex-shrink:0;">
+      <div
+        style="padding:14px 26px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:10px;justify-content:flex-end;flex-shrink:0;">
         <button type="button" onclick="closeExportModal()" class="btn btn-outline"
           style="font-size:13px;padding:9px 18px;border-radius:8px;">Batal</button>
         <button type="submit" class="btn btn-primary"
           style="background:#059669;border:none;font-weight:800;font-size:13px;padding:9px 22px;border-radius:8px;box-shadow:0 4px 14px rgba(5,150,105,0.3);color:#fff;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15"><polyline points="20 6 9 17 4 12"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="15" height="15">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
           Konfirmasi &amp; Mulai Siklus Baru
         </button>
       </div>

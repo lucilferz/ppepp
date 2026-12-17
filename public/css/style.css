@@ -580,8 +580,9 @@ code, kbd, samp {
 .content-area {
   padding: 24px 28px 48px;
   flex: 1;
-  max-width: 1400px;
+  max-width: 100%;
   width: 100%;
+  min-width: 0;
 }
 
 .page-header {
